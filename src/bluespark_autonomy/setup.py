@@ -30,6 +30,8 @@ setup(
             'forwardTurnBack = bluespark_autonomy.missions.forwardTurnBack:main',
             'circleFacingCenter = bluespark_autonomy.missions.circleFacingCenter:main',
             'circleForward = bluespark_autonomy.missions.circleForward:main',
+            # Depth hold until Ctrl+C
+            'depthHoldTest = bluespark_autonomy.missions.depthHoldTest:main',
         ],
     },
 )
