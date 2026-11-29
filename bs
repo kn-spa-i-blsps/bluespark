@@ -258,6 +258,40 @@ cmd_mission() {
     bringup mission_runner "$@"
 }
 
+# Like cmd_mission, but the mission runs inside the container on its own
+# (docker exec -d): unplugging the laptop / losing SSH does not stop it.
+# Follows the timeline until the mission has started (or ended), then returns.
+cmd_detach() {
+    need_running
+    if [ $# -lt 1 ]; then
+        echo "Usage: ./bs detach <name> [arguments for the mission]"
+        cmd_missions
+        return 1
+    fi
+    local s; s="$(session)"
+    if [ -z "$s" ] || [ ! -f "$s/timeline.log" ]; then
+        fail "No session timeline ($CURRENT): restart the stack with ./bs restart"
+        return 1
+    fi
+    docker exec -d -e "BS_SESSION_DIR=/workspace/$s" "$CONTAINER" bash -c \
+        'source /opt/ros/jazzy/setup.bash && source /workspace/install/setup.bash &&
+         exec "$(ros2 pkg prefix bluespark_bringup)/lib/bluespark_bringup/mission_runner" "$@" \
+         >/dev/null 2>&1' _ "$@" || { fail "Could not start the mission"; return 1; }
+    say "Mission $1 started in the background. Waiting until it runs..."
+    local line
+    line="$(timeout 90 tail -n0 -F "$s/timeline.log" 2>/dev/null | tee /dev/stderr \
+        | grep -m1 -E "Mission '.*' started|END mission")"
+    echo
+    case "$line" in
+        *started*)
+            ok "Running. You can unplug the laptop now."
+            echo "Stop it:   ./bs disarm, then ./bs stop   (or the kill switch)"
+            echo "Afterwards: ./bs logs" ;;
+        *END*) fail "The mission already ended (see above / ./bs logs)"; return 1 ;;
+        *)     fail "The mission did not start within 90 s (./bs logs -f)"; return 1 ;;
+    esac
+}
+
 cmd_missions() {
     echo "Missions:"
     if running; then
@@ -336,6 +370,8 @@ ${BOLD}Main${RESET}
   ./bs sim                   the same against the simulation (ArduSub SITL in Gazebo,
                              container $SIM_CONTAINER; start Gazebo + ArduSub there first)
   ./bs mission <name>        run a mission with full logs; Ctrl+C = stop it safely
+  ./bs detach <name>         the same in the background: keeps running after the
+                             laptop is unplugged (e.g. ./bs detach waterTest)
   ./bs stop                  disarm and stop everything
   ./bs disarm                EMERGENCY: disarm + all thrusters 1500
   ./bs status                Pixhawk / armed / mode / thrusters / nodes + last events
@@ -372,6 +408,7 @@ case "$cmd" in
     stop)     cmd_stop ;;
     restart)  cmd_restart ;;
     mission)  cmd_mission "$@" ;;
+    detach)   cmd_detach "$@" ;;
     missions) cmd_missions ;;
     disarm)   cmd_disarm ;;
     arm|mode|pwm|neutral|test) cmd_vehicle "$cmd" "$@" ;;

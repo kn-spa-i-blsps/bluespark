@@ -32,6 +32,8 @@ setup(
             'circleForward = bluespark_autonomy.missions.circleForward:main',
             # Depth hold until Ctrl+C
             'depthHoldTest = bluespark_autonomy.missions.depthHoldTest:main',
+            # First water test: slow moves with pauses (./bs detach waterTest)
+            'waterTest = bluespark_autonomy.missions.waterTest:main',
         ],
     },
 )

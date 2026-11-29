@@ -200,6 +200,33 @@ wrong way, use the other side of 1500 (1400 instead of 1600). For
 `circleFacingCenter`, `sway_pwm` and `yaw_pwm` must be on opposite sides of 1500;
 if the front drifts away from the center, swap `yaw_pwm` to the other side.
 
+### Water test without the laptop (`waterTest`)
+
+For the first time in the water: slow moves (1500 ± `step`, default 50), a pause
+holding depth after each one, started on land and run with the cable unplugged:
+
+```bash
+./bs detach waterTest          # waits until it runs, prints the schedule (T+ m:ss)
+# "You can unplug the laptop now": unplug, put the vehicle in the water
+```
+
+1. `start_delay_sec` (120 s) **disarmed**: time to unplug and put it in the water.
+2. ALT_HOLD, arm, hold at the surface (`pause_sec`, 10 s).
+3. ALT_HOLD: heave down `descend_sec` (3 s), then the Pixhawk holds that depth (`depth_hold_sec`, 20 s).
+4. Our depth PID (as `depthHoldTest`): `depth_delta` (-0.3 m) from there, held `depth_hold_sec`.
+5. Each axis of `moves` (`surge,yaw,sway`): 1500-`step` for `move_sec` (3 s), pause, 1500+`step`, pause.
+6. Heave up `ascend_sec` (6 s), disarm.
+
+```bash
+./bs detach waterTest --ros-args -p moves:=surge -p step:=80   # only surge, a bit faster
+./bs detach waterTest --ros-args -p moves:=""                  # depth only, no horizontal moves
+```
+
+`./bs detach` works for any mission: the mission keeps running when SSH drops
+(with `./bs mission` a lost terminal stops it). Nobody can press Ctrl+C in the
+water: the person at the vehicle stops it with the **kill switch**; back on the
+cable, `./bs disarm` / `./bs stop`. Results: `./bs logs` afterwards.
+
 ---
 
 ## All commands
@@ -210,6 +237,7 @@ if the front drifts away from the center, swap `yaw_pwm` to the other side.
 | `./bs sim` | The same, against the simulation (ArduSub SITL in Gazebo), see [Simulation](#simulation-bs-sim). |
 | `./bs test` | Check the whole chain step by step. **Thrusters spin.** Options: `--step 50`, `--seconds 3` |
 | `./bs mission <name>` | Run a mission once, with full logs. Ctrl+C = stop it safely. Parameters: `--ros-args -p name:=value` |
+| `./bs detach <name>` | The same in the background: keeps running after the laptop is unplugged. |
 | `./bs stop` | Disarm and stop everything. |
 | `./bs disarm` | **Emergency**: disarm + all thrusters 1500. |
 | `./bs status` | Pixhawk connected? Armed? Mode, thrusters, battery, nodes, last events. |
