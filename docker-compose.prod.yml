@@ -15,13 +15,17 @@
 # Set the role per Pi in a local .env file (NOT committed; see .gitignore):
 #     echo "WHICH_RPI=down" > .env
 #
-# Run:
-#     docker compose -f docker-compose.prod.yml up
+# Run (downloads the newest image first, see README "Running on the Raspberry Pis"):
+#     ./start_docker.sh
 # =============================================================================
 
 services:
   bluespark:
-    build: .
+    # Prebuilt by GitHub (.github/workflows/docker-image.yml), NOT built on the
+    # Pi: building here is slow and wears out the SD card. ./start_docker.sh
+    # downloads the newest version. To go back to an older image, set
+    # IMAGE_TAG=<commit hash> in .env (see env.example).
+    image: ghcr.io/kn-spa-i-blsps/bluespark:${IMAGE_TAG:-latest}
     container_name: bluespark_${WHICH_RPI:-unset}
 
     # Host network + privileged: required for cross-Pi ROS 2 discovery and for
