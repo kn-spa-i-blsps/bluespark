@@ -33,7 +33,7 @@ The Pis do not build the Docker image themselves. On a Pi a build is slow, and i
 
 Your code is not in the image. It is mounted into the container from the repo folder. A code change still only needs `git pull` and a restart. A new image is needed only when the environment changes (system packages, Python libraries).
 
-Pull requests that change the `Dockerfile` also build the image, without publishing it. A recipe that does not build on ARM shows up as a failed check before the merge.
+Pull requests that change the `Dockerfile` also build the image and publish it as a test image, `pr-<number>`. A recipe that does not build on ARM shows up as a failed check before the merge, and the test image can be tried on a Pi before the merge (see below). A test image never replaces `latest`.
 
 On a laptop, keep using `docker-compose.dev.yml`. It builds the image locally, because the published image only runs on ARM and laptops have x86 processors.
 
@@ -56,14 +56,17 @@ docker pull --platform linux/arm64 ghcr.io/kn-spa-i-blsps/bluespark:latest
 docker save ghcr.io/kn-spa-i-blsps/bluespark:latest | ssh <user>@<pi-address> docker load
 ```
 
-## Going back to an older image
-If a new image breaks something, find the commit hash of the previous image (Packages tab on GitHub). In `.env` on the Pi, add:
+## Using a specific image (going back, testing a pull request)
+By default a Pi uses `latest`. To use another image instead, add a line to `.env` on the Pi:
 
 ```bash
-IMAGE_TAG=<full commit hash>
+IMAGE_TAG=<full commit hash>   # going back: the image of an older commit (Packages tab on GitHub)
+IMAGE_TAG=pr-<number>          # testing: the image of a pull request, before it is merged
 ```
 
 Then run `./start_docker.sh`. To go back to the newest image, remove that line and run the script again.
+
+When testing a pull request, also check out its branch on the Pi (`git switch <branch>`), so the compose files and scripts match the image.
 
 ## Why GitHub Container Registry
 - It lives next to the code, in the same organisation. There is no extra account or service to set up.
