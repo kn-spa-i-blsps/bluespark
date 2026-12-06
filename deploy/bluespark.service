@@ -1,0 +1,42 @@
+# =============================================================================
+# bluespark.service: start BlueSpark when the Pi boots, with the newest image
+#
+# Runs start_docker.sh at boot. With internet (e.g. in the workshop) the Pi
+# first downloads the newest image, so nobody has to remember to update it.
+# Without internet (e.g. at the pool) it starts with the image it already has.
+# On shutdown it stops the stack cleanly (the governer disarms first).
+#
+# The REPO placeholders below (written with @ signs) are replaced with the
+# repo's path when installing. On each Pi, in the repo folder:
+#
+#   systemctl cat bluespark.service   # look at the current unit first, if any
+#   sed "s|@REPO@|$(pwd)|g" deploy/bluespark.service \
+#       | sudo tee /etc/systemd/system/bluespark.service >/dev/null
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable bluespark.service
+#
+# Logs of the boot run:  journalctl -u bluespark.service
+# =============================================================================
+
+[Unit]
+Description=BlueSpark: update the Docker image and start this Pi's role
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+# start_docker.sh starts the containers in the background and exits;
+# the service then counts as running until shutdown.
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/start_docker.sh
+ExecStop=/usr/bin/docker compose -f docker-compose.prod.yml down
+# A first download over slow Wi-Fi can take a while. The script itself gives
+# up on the download after 15 min and starts with the image it has.
+TimeoutStartSec=20min
+# docker-compose.prod.yml gives the container 20 s to stop (governer disarm).
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
