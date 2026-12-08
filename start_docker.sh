@@ -61,7 +61,7 @@ fi
 # --- 3. Start ------------------------------------------------------------------
 if ! "${COMPOSE[@]}" up -d; then
     echo "Could not start the container. If this Pi has no image yet and no"
-    echo "internet, copy the image from a laptop (README: \"No internet\")."
+    echo "internet, copy the image from a laptop (RASPBERRY_PI.md: \"No internet\")."
     exit 1
 fi
 

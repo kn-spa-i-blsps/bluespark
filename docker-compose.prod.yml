@@ -15,7 +15,7 @@
 # Set the role per Pi in a local .env file (NOT committed; see .gitignore):
 #     echo "WHICH_RPI=down" > .env
 #
-# Run (downloads the newest image first, see README "Running on the Raspberry Pis"):
+# Run (downloads the newest image first, see RASPBERRY_PI.md):
 #     ./start_docker.sh
 # =============================================================================
 
