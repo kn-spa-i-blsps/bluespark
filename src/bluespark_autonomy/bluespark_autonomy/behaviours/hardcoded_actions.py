@@ -5,6 +5,7 @@ Purpose: Simple behavior mostly for developmnet and testing whether.
 
 import py_trees
 import time
+from bluespark_autonomy.instrumentation import trace_rc_cmd
 from bluespark_interfaces.srv import SetRCOverride
 
 # ==============================================================================
@@ -54,12 +55,14 @@ class MoveRC(py_trees.behaviour.Behaviour):
     def _send_commands(self, values_dict):
         """Helper method to send asynchronous requests to all axes."""
         for axis, pwm in values_dict.items():
-            if self.clients[axis].service_is_ready():
+            sent = self.clients[axis].service_is_ready()
+            if sent:
                 req = SetRCOverride.Request()
                 req.pwm_value = pwm
                 self.clients[axis].call_async(req)
             else:
                 self.logger.warning(f"[{self.name}] Service for {axis} is unavailable!")
+            trace_rc_cmd(self.name, axis, pwm, sent)
 
     def initialise(self):
         self.logger.info(f"[{self.name}] Starting movement for {self.duration_sec}s")

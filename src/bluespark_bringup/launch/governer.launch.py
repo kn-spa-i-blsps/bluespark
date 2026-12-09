@@ -8,6 +8,7 @@ behaviour tree:
   rc_override_node  -> sends PWM to the thrusters (control/set_* services)
   vehicle_manager   -> arming + mode services (/manager/set_arming, /manager/set_mode)
   autonomy (py_trees) -> the mission behaviour tree   [only if run_autonomy:=true]
+  zelos_bridge_node -> vehicle telemetry to Zelos     [only if env ZELOS_ENABLED=1]
 
 Startup ORDER matters, so each step waits until the previous one is really
 ready (WaitForMessage, see bluespark_bringup/wait_for.py), not a fixed delay:
@@ -42,7 +43,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import AnyLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 from mavros_msgs.msg import State
@@ -84,6 +85,16 @@ def generate_launch_description():
             PathJoinSubstitution([FindPackageShare("mavros"), "launch", "apm.launch"])
         ),
         launch_arguments={"fcu_url": fcu_url}.items(),
+    )
+
+    # --- Zelos telemetry bridge --- only when ZELOS_ENABLED=1
+    # Started with mavros to capture the connection phase.
+    zelos_bridge = Node(
+        package="bluespark_telemetry",
+        executable="zelos_bridge_node",
+        name="zelos_bridge_node",
+        output="screen",
+        condition=IfCondition(EnvironmentVariable("ZELOS_ENABLED", default_value="0")),
     )
 
     # --- 3. control nodes (started together once mavros is connected) ---
@@ -135,6 +146,7 @@ def generate_launch_description():
             autonomy_exe_arg,
             run_autonomy_arg,
             mavros,
+            zelos_bridge,
             wait_for_mavros,
         ]
     )

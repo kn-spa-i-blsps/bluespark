@@ -34,3 +34,7 @@ env/
 
 # llm
 skills/*
+
+# Zelos recordings
+traces/
+*.trz

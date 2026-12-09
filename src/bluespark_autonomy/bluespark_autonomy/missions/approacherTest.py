@@ -17,6 +17,9 @@ from bluespark_autonomy.behaviours.actions import ApproachGate
 # Import Blackboard Managera
 from bluespark_autonomy.blackboard_manager import BlackboardManager
 
+# Tracing (no-op unless ZELOS_ENABLED=1)
+from bluespark_autonomy.instrumentation import trace_mission
+
 def create_mission_tree():
     """
     Builds the main behavior tree consisting of an action sequence.
@@ -53,6 +56,8 @@ def main(args=None):
         node.get_logger().error(f"Critical setup error: {e}")
         rclpy.shutdown()
         return
+
+    trace_mission(tree_manager, "approacher_test")
 
     print("\n" + "=" * 40)
     print("BLUE SPARK APPROACH GATE TEST:")

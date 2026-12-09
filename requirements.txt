@@ -1,0 +1,4 @@
+# Zelos tracing (src/bluespark_telemetry)
+zelos-sdk==0.0.14
+# pyarrow 26+ requires NumPy 2; the image pins numpy<2.
+pyarrow>=18,<26

@@ -21,11 +21,19 @@ services:
       # Forward X11 so OpenCV / PyPlot windows can render on your monitor
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
 
+    # Lets the container reach a Zelos agent running on the host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
     environment:
       - DISPLAY=${DISPLAY:-:0}
       - QT_X11_NO_MITSHM=1
       - ROS_DOMAIN_ID=42
       - ROS_LOCALHOST_ONLY=0
+      # Zelos tracing: stream to the host agent and record to ./traces.
+      - ZELOS_ENABLED=${ZELOS_ENABLED:-1}
+      - ZELOS_AGENT_URL=${ZELOS_AGENT_URL:-grpc://host.docker.internal:2300}
+      - ZELOS_TRACE_DIR=/workspace/traces
 
     # Compiles workspace with symlinks and drops into an interactive shell
     command: >
@@ -75,9 +83,15 @@ services:
     volumes:
       - .:/workspace
       - /dev:/dev
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - ROS_DOMAIN_ID=42
       - ROS_LOCALHOST_ONLY=0
+      # Zelos tracing (see bluespark_dev).
+      - ZELOS_ENABLED=${ZELOS_ENABLED:-1}
+      - ZELOS_AGENT_URL=${ZELOS_AGENT_URL:-grpc://host.docker.internal:2300}
+      - ZELOS_TRACE_DIR=/workspace/traces
     # Shell only: stack + mission are started by hand (see DEV_TEST.md).
     command: >
       bash -c '
