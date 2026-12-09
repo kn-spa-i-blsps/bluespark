@@ -14,7 +14,7 @@ Codebase and information about research and development of BlueSpark's *computer
 ./bs stop       # disarm and stop
 ```
 
-Full guide: [BENCH.md](BENCH.md).
+Full guide: [BENCH.md](BENCH.md). How it works underneath: [docs/bs.md](docs/bs.md).
 
 # Prerequisites
 The recommended and easiest way to run the BlueSpark codebase is using Docker. This ensures a consistent environment and eliminates the need for complex local setup.
