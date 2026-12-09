@@ -6,6 +6,9 @@ stop it. Every session is logged automatically.
 
 Everything is run on the governer Pi, in the repo folder (over SSH is fine).
 
+What each command does underneath, how to debug it and how to add missions or
+commands: [docs/bs.md](docs/bs.md). Read it once.
+
 ---
 
 ## Safety first
@@ -173,53 +176,34 @@ Waiting for mavros, the ArduSub SITL and the control nodes (up to 60 s)...
 
 ## Test missions
 
-All three use the **Pixhawk's own depth hold (ALT_HOLD)**: they switch to ALT_HOLD,
-check that the Pixhawk really is in ALT_HOLD (if not, e.g. no depth sensor, the
-mission fails before the thrusters move), arm, move, stop, disarm.
-
 | Mission | What it does | Parameters (default) |
 | :-- | :-- | :-- |
-| `forwardTurnBack` | Forward, stop, turn 180°, stop, forward back to the start | `surge_pwm` (1600), `forward_sec` (5.0), `yaw_pwm` (1600), `turn_sec` (4.0), `pause_sec` (2.0) |
-| `circleFacingCenter` | One circle **sideways**, the front always facing the center | `sway_pwm` (1600), `yaw_pwm` (1400), `circle_sec` (20.0) |
-| `circleForward` | One circle **front first** (facing where it goes) | `surge_pwm` (1600), `yaw_pwm` (1600), `circle_sec` (20.0) |
+| `forwardTurnBack` | **Example / not verified yet.** ALT_HOLD, arm, forward, stop, turn 180°, stop, forward back, disarm | `surge_pwm` (1600), `forward_sec` (5.0), `yaw_pwm` (1600), `turn_sec` (4.0), `pause_sec` (2.0) |
+| `depthHoldTest` | ALT_HOLD, arm, then our depth PID holds `target_depth` until Ctrl+C | `target_depth` (-1.0), `skip_fcu` (false) |
 
-Moves are **time-based** (a fixed PWM for a fixed time), so they need tuning at
-the pool. Change a parameter without touching the code:
+`forwardTurnBack` is the reference for writing a new mission (`run_mission` +
+`missions/common.py`, see `docs/bs.md`). It switches to ALT_HOLD, checks that the
+Pixhawk really is in ALT_HOLD (if not, e.g. no depth sensor, the mission fails
+before the thrusters move), arms, moves, stops, disarms. Moves are
+**time-based** (a fixed PWM for a fixed time), so they need tuning at the pool.
+Change a parameter without touching the code:
 
 ```bash
 ./bs mission forwardTurnBack --ros-args -p turn_sec:=3.5            # turned too far
-./bs mission circleForward --ros-args -p circle_sec:=25.0           # circle not closed
 ./bs mission forwardTurnBack --ros-args -p forward_sec:=3.0 -p pause_sec:=1.0
+./bs mission depthHoldTest --ros-args -p target_depth:=-0.5
 ```
 
 The values used are written at the top of the mission's log (`Parameters: ...`)
 and in `info.txt` (`command`).
 
 Which way 1600 turns or moves the vehicle is **not confirmed yet**. If it goes the
-wrong way, use the other side of 1500 (1400 instead of 1600). For
-`circleFacingCenter`, `sway_pwm` and `yaw_pwm` must be on opposite sides of 1500;
-if the front drifts away from the center, swap `yaw_pwm` to the other side.
+wrong way, use the other side of 1500 (1400 instead of 1600).
 
-### Water test without the laptop (`waterTest`)
-
-For the first time in the water: slow moves (1500 ± `step`, default 50), a pause
-holding depth after each one, started on land and run with the cable unplugged:
+### Running without the laptop (`./bs detach`)
 
 ```bash
-./bs detach waterTest          # waits until it runs, prints the schedule (T+ m:ss)
-# "You can unplug the laptop now": unplug, put the vehicle in the water
-```
-
-1. `start_delay_sec` (120 s) **disarmed**: time to unplug and put it in the water.
-2. ALT_HOLD, arm, hold at the surface (`pause_sec`, 10 s).
-3. ALT_HOLD: heave down `descend_sec` (3 s), then the Pixhawk holds that depth (`depth_hold_sec`, 20 s).
-4. Our depth PID (as `depthHoldTest`): `depth_delta` (-0.3 m) from there, held `depth_hold_sec`.
-5. Each axis of `moves` (`surge,yaw,sway`): 1500-`step` for `move_sec` (3 s), pause, 1500+`step`, pause.
-6. Heave up `ascend_sec` (6 s), disarm.
-
-```bash
-./bs detach waterTest --ros-args -p moves:=surge -p step:=80   # only surge, a bit faster
-./bs detach waterTest --ros-args -p moves:=""                  # depth only, no horizontal moves
+./bs detach forwardTurnBack    # waits until the mission runs, then returns
 ```
 
 `./bs detach` works for any mission: the mission keeps running when SSH drops
