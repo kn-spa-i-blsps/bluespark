@@ -1,0 +1,105 @@
+# =============================================================================
+# Docker image for the Raspberry Pis: built here, published to GHCR
+#
+# Why: building the image on a Pi is slow and writes gigabytes to its SD card,
+# which wears the card out. So GitHub builds it once, on an ARM computer (the
+# same processor type as the Pis, so no emulation is needed), and the Pis only
+# download the result:
+#
+#   ghcr.io/kn-spa-i-blsps/bluespark:latest         the newest image from main (what the Pis use)
+#   ghcr.io/kn-spa-i-blsps/bluespark:<commit hash>  every image built on main (for rollback)
+#   ghcr.io/kn-spa-i-blsps/bluespark:pr-<number>    test image of a pull request
+#
+# When it runs:
+#   - push to main that changes the recipe (Dockerfile, requirements.txt) or
+#     this file                      -> build, publish as `latest` + commit hash
+#   - pull request that changes them -> build, publish as `pr-<number>`. This
+#                                       shows before the merge that the recipe
+#                                       builds on ARM, and a Pi can try the
+#                                       image (IMAGE_TAG=pr-<number> in .env).
+#                                       Pull requests from forks only build.
+#   - "Run workflow" button in the Actions tab -> build; publish if run on main
+#
+# Code changes (src/) never need a new image: the code is not inside the image,
+# it is mounted into the container from the repo folder on the Pi.
+# =============================================================================
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - requirements.txt
+      - .github/workflows/docker-image.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - requirements.txt
+      - .github/workflows/docker-image.yml
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/kn-spa-i-blsps/bluespark
+
+jobs:
+  build:
+    # A fresh machine hosted by GitHub, with an ARM (arm64) processor like the
+    # Pis. Free for public repositories. It starts empty and is deleted after
+    # the job, so nothing carries over from one run to the next.
+    runs-on: ubuntu-24.04-arm
+
+    # What this job's GITHUB_TOKEN may do. GitHub creates that token for every
+    # run and revokes it when the run ends, so no password is stored anywhere.
+    # Anything not listed here is denied.
+    permissions:
+      contents: read # check out the code
+      packages: write # publish the image to GHCR
+
+    env:
+      # Publish from main, and from pull requests opened from this repository.
+      # Pull requests from forks get a read-only token, so they only build.
+      # Other branches (the "Run workflow" button) also only build.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository }}
+
+    steps:
+      # The machine starts empty: copy the repository (with the Dockerfile) onto it.
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Buildx is Docker's current build tool; build-push-action runs on it.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Pick the image's tags (name labels) for this run:
+      #   main         -> `latest` and the full commit hash
+      #   pull request -> `pr-<number>`, so a test image never replaces `latest`
+      # It also produces labels that show the package as part of this repository.
+      - name: Choose the image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=long,prefix=,enable={{is_default_branch}}
+            type=ref,event=pr
+
+      - name: Build the image (and publish it)
+        uses: docker/build-push-action@v7
+        with:
+          context: . # build from the files checked out above
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Publish one plain image, without extra attestation entries, so the
+          # Packages page and `docker save` (offline copy, see README) stay simple.
+          provenance: false

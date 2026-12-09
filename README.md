@@ -21,6 +21,16 @@ The Docker image is pre-configured with the following stack. If you choose to bu
 - **System Libraries**: libgl1-mesa-glx (required for OpenGL/graphical interfaces)
 - **Python Packages**: Specific Python dependencies are listed in the `requirements.txt` file.
 
+# Running on the Raspberry Pis
+The Pis do not build the Docker image: GitHub builds it and the Pis download it. Every day, in the repo folder on a Pi:
+
+```bash
+./start_docker.sh     # starts with the image the Pi has, never downloads
+./update_docker.sh    # only when you want a newer image (several GB the first time)
+```
+
+The first setup of a Pi, starting at boot, running without internet, going back to an older image and troubleshooting are in **[RASPBERRY_PI.md](RASPBERRY_PI.md)**.
+
 # Packages 
 
 ## bluespark_vision
