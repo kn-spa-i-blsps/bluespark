@@ -39,6 +39,7 @@ Check these once on each Pi:
 If a check fails:
 
 - `armv7l` instead of `aarch64`: the Pi has a 32-bit system, and the image only runs on 64-bit. Install **Raspberry Pi OS (64-bit)** with Raspberry Pi Imager.
+  - ***VERY IMPORTANTANT*: DO NOT INSTALL TRIXIE, INSTALL BOOKWARM!!**
 - No Docker: install it following [docs.docker.com/engine/install/debian](https://docs.docker.com/engine/install/debian/).
 - `permission denied`: run `sudo usermod -aG docker $USER`, then log out and back in.
 
@@ -61,7 +62,9 @@ git switch main
 git pull
 ```
 
-### 2. Tell the Pi its role
+
+> NOTE: DEPRECATED FOR NOW
+### 2. Tell the Pi its role 
 
 All Pis run the same image. A file called `.env` in the repo folder says which part of the robot this Pi is. Create it with one of these lines:
 
@@ -102,7 +105,8 @@ docker ps
 
 You should see a container called `bluespark_<role>` (e.g. `bluespark_front`) with the status `Up`. If the status is `Restarting`, the program keeps crashing. Look at the logs (see [Everyday use](#everyday-use)). A camera role crashes, for example, when its camera is not connected.
 
-### 5. Start automatically at boot (recommended)
+> NOTE: possibly
+### 5. Start automatically at boot 
 
 This makes the Pi run `./start_docker.sh` every time it is switched on. With internet it updates itself first, so nobody has to remember to do it. Without internet it starts with the image it already has.
 
@@ -182,7 +186,7 @@ Docker refuses to delete an image that a container still uses, so this cannot br
 
 | Message or symptom | What to do |
 |---|---|
-| `This Pi does not know its role` | Create `.env`, see [step 2](#2-tell-the-pi-its-role). |
+| `This Pi does not know its role` | Create `.env`, see [step 2](#2-tell-the-pi-its-role). *Deprecated* |
 | `The bench stack (bluespark_bench) is running` | Stop it: `docker compose -f docker-compose.bench.yml down`. |
 | `Could not download the image (no internet?)` | Normal without internet: the Pi starts with the image it has. If the Pi does have internet, check `ping github.com`. |
 | `Could not start the container` | Usually the Pi has no image yet and no internet. Bring the image from a laptop, see [No internet](#no-internet). |
