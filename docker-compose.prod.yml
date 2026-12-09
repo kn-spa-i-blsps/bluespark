@@ -24,7 +24,8 @@ services:
     # Prebuilt by GitHub (.github/workflows/docker-image.yml), NOT built on the
     # Pi: building here is slow and wears out the SD card. ./start_docker.sh
     # downloads the newest version. To go back to an older image, set
-    # IMAGE_TAG=<commit hash> in .env (see env.example).
+    # IMAGE_TAG=<commit hash> in .env, using a hash listed under Packages on
+    # GitHub: only commits that changed the image have one (see env.example).
     image: ghcr.io/kn-spa-i-blsps/bluespark:${IMAGE_TAG:-latest}
     container_name: bluespark_${WHICH_RPI:-unset}
 

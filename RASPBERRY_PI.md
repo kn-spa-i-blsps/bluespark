@@ -2,6 +2,8 @@
 
 This guide is for whoever sets up, updates or starts a Pi on the robot.
 
+> **Today** the robot runs only the bench stack, on one Pi. For that, see [Bench testing](#bench-testing). The rest of this guide describes the full setup with all Pis.
+
 The Pis do **not** build the Docker image themselves. GitHub builds it and the Pis download the finished image. See [How it works](#how-it-works) for the details.
 
 ## In short
@@ -12,7 +14,7 @@ The Pis do **not** build the Docker image themselves. GitHub builds it and the P
 ./start_docker.sh
 ```
 
-That's all. It downloads the newest image (when there is internet) and starts the robot. If the [boot service](#5-start-automatically-at-boot-recommended) is installed, you do not even need this: the Pi does it by itself when it is switched on.
+That's all. It downloads the newest image (when there is internet) and starts the robot. If the [boot service](#5-start-automatically-at-boot) is installed, you do not even need this: the Pi does it by itself when it is switched on.
 
 **Only once per Pi**, before the first run, get the code and tell the Pi its role:
 
@@ -39,7 +41,7 @@ Check these once on each Pi:
 If a check fails:
 
 - `armv7l` instead of `aarch64`: the Pi has a 32-bit system, and the image only runs on 64-bit. Install **Raspberry Pi OS (64-bit)** with Raspberry Pi Imager.
-  - ***VERY IMPORTANTANT*: DO NOT INSTALL TRIXIE, INSTALL BOOKWARM!!**
+  - ***VERY IMPORTANT*: DO NOT INSTALL TRIXIE, INSTALL BOOKWORM!!**
 - No Docker: install it following [docs.docker.com/engine/install/debian](https://docs.docker.com/engine/install/debian/).
 - `permission denied`: run `sudo usermod -aG docker $USER`, then log out and back in.
 
@@ -106,7 +108,7 @@ docker ps
 You should see a container called `bluespark_<role>` (e.g. `bluespark_front`) with the status `Up`. If the status is `Restarting`, the program keeps crashing. Look at the logs (see [Everyday use](#everyday-use)). A camera role crashes, for example, when its camera is not connected.
 
 > NOTE: possibly
-### 5. Start automatically at boot 
+### 5. Start automatically at boot
 
 This makes the Pi run `./start_docker.sh` every time it is switched on. With internet it updates itself first, so nobody has to remember to do it. Without internet it starts with the image it already has.
 
@@ -141,9 +143,24 @@ Your code is not inside the image. The container reads it straight from the repo
 
 The bench stack (`docker-compose.bench.yml`) uses the same image. It drives the same Pixhawk and thrusters, so never run it together with the normal one: stop one before starting the other.
 
+## Bench testing
+
+This is how the robot is used today: one Pi, connected to the Pixhawk, running the bench stack (flight control without the mission). `./start_docker.sh` does not start bench, and it does not update the image while bench runs, so update and start bench by hand, in the repo folder:
+
+```bash
+git pull
+docker compose -f docker-compose.bench.yml pull     # newest image; without internet skip it, the Pi keeps its image
+docker compose -f docker-compose.bench.yml up -d
+docker exec -it bluespark_bench bash                # then follow the steps in docker-compose.bench.yml
+```
+
+Stop it with `docker compose -f docker-compose.bench.yml down`.
+
+Do **not** install the [boot service](#5-start-automatically-at-boot) on a bench Pi: it starts the normal (prod) stack, and on the governer Pi that arms the thrusters and runs the mission.
+
 ## No internet
 
-This applies, for example, at the pool or at a competition. A Pi without internet keeps the image it already has. `./start_docker.sh` prints `Could not download the image (no internet?)` and starts anyway. Nothing to do.
+This applies, for example, at the pool or at a competition. A Pi without internet keeps the image it already has. `./start_docker.sh` prints `Could not download the image: no internet.` and starts anyway. Nothing to do.
 
 To give a Pi a new image (or its first one) without internet, download it on a laptop while the laptop has internet, then send it to the Pi over the network cable:
 
@@ -161,11 +178,11 @@ Then run `./start_docker.sh` on the Pi.
 By default a Pi uses the newest image (`latest`). To use another one, add a line to `.env` on the Pi and run `./start_docker.sh`:
 
 ```bash
-IMAGE_TAG=<full commit hash>   # going back to the image of an older commit
+IMAGE_TAG=<full commit hash>   # going back to an older image
 IMAGE_TAG=pr-<number>          # testing the image of a pull request before it is merged
 ```
 
-The available images are listed under **Packages** on the organisation's GitHub page. To go back to the newest image, delete the line and run `./start_docker.sh` again.
+The available images are listed under **Packages** on the organisation's GitHub page. Use a hash from there: an image is built only when the `Dockerfile`, `requirements.txt` or the workflow changes, so most commits do not have one. To go back to the newest image, delete the line and run `./start_docker.sh` again.
 
 When testing a pull request, also check out its branch (`git switch <branch>`), so the scripts match the image.
 
@@ -188,7 +205,11 @@ Docker refuses to delete an image that a container still uses, so this cannot br
 |---|---|
 | `This Pi does not know its role` | Create `.env`, see [step 2](#2-tell-the-pi-its-role). *Deprecated* |
 | `The bench stack (bluespark_bench) is running` | Stop it: `docker compose -f docker-compose.bench.yml down`. |
-| `Could not download the image (no internet?)` | Normal without internet: the Pi starts with the image it has. If the Pi does have internet, check `ping github.com`. |
+| `bluespark_governer is already running (maybe mid-mission): not updating it.` | On purpose: updating would replace the container and kill a running mission (this also happens after a power cut, when Docker restarts the governer by itself). When the thrusters are safe: `docker compose -f docker-compose.prod.yml down && ./start_docker.sh`. |
+| `Could not download the image: no internet.` | Normal without internet: the Pi starts with the image it has. If the Pi does have internet, check `ping github.com`. |
+| `Could not download the image: gave up after 15 min` | Slow or no internet. The Pi starts with the image it has. Try again with better Wi-Fi, or copy the image from a laptop, see [No internet](#no-internet). |
+| `Could not download the image: there is no image …` | `IMAGE_TAG` in `.env` names a tag that does not exist. See [Using a specific image](#using-a-specific-image). |
+| `Could not download the image: access denied` | The package on GitHub is no longer public. Make it public again (Packages → bluespark → Package settings). |
 | `Could not start the container` | Usually the Pi has no image yet and no internet. Bring the image from a laptop, see [No internet](#no-internet). |
 | `permission denied` with `docker.sock` | `sudo usermod -aG docker $USER`, then log out and back in. |
 | `exec format error` | The Pi has a 32-bit system, see [Before you start](#before-you-start). |
