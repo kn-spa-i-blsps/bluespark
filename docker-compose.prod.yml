@@ -15,14 +15,15 @@
 # Set the role per Pi in a local .env file (NOT committed; see .gitignore):
 #     echo "WHICH_RPI=down" > .env
 #
-# Run (downloads the newest image first, see RASPBERRY_PI.md):
-#     ./start_docker.sh
+# Run (see RASPBERRY_PI.md):
+#     ./update_docker.sh    # only when you want a newer image
+#     ./start_docker.sh     # start, never downloads
 # =============================================================================
 
 services:
   bluespark:
     # Prebuilt by GitHub (.github/workflows/docker-image.yml), NOT built on the
-    # Pi: building here is slow and wears out the SD card. ./start_docker.sh
+    # Pi: building here is slow and wears out the SD card. ./update_docker.sh
     # downloads the newest version. To go back to an older image, set
     # IMAGE_TAG=<commit hash> in .env, using a hash listed under Packages on
     # GitHub: only commits that changed the image have one (see env.example).

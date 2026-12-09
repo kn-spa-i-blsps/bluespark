@@ -1,9 +1,9 @@
 # =============================================================================
-# bluespark.service: start BlueSpark when the Pi boots, with the newest image
+# bluespark.service: start BlueSpark when the Pi boots
 #
-# Runs start_docker.sh at boot. With internet (e.g. in the workshop) the Pi
-# first downloads the newest image, so nobody has to remember to update it.
-# Without internet (e.g. at the pool) it starts with the image it already has.
+# Runs start_docker.sh at boot. It starts with the image the Pi already has
+# and never downloads anything (that is ./update_docker.sh, run by hand), so
+# it works the same with or without internet.
 # On shutdown it stops the stack cleanly (the governer disarms first).
 #
 # The REPO placeholders below (written with @ signs) are replaced with the
@@ -32,9 +32,8 @@ RemainAfterExit=yes
 WorkingDirectory=@REPO@
 ExecStart=@REPO@/start_docker.sh
 ExecStop=/usr/bin/docker compose -f docker-compose.prod.yml down
-# A first download over slow Wi-Fi can take a while. The script itself gives
-# up on the download after 15 min and starts with the image it has.
-TimeoutStartSec=20min
+# Starting takes seconds; nothing is downloaded at boot.
+TimeoutStartSec=2min
 # docker-compose.prod.yml gives the container 20 s to stop (governer disarm).
 TimeoutStopSec=60
 

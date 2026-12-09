@@ -14,7 +14,13 @@ The Pis do **not** build the Docker image themselves. GitHub builds it and the P
 ./start_docker.sh
 ```
 
-That's all. It downloads the newest image (when there is internet) and starts the robot. If the [boot service](#5-start-automatically-at-boot) is installed, you do not even need this: the Pi does it by itself when it is switched on.
+That's all. It starts the robot with the image the Pi already has, and never downloads anything. If the [boot service](#5-start-automatically-at-boot) is installed, you do not even need this: the Pi does it by itself when it is switched on.
+
+**To get a newer image** (only when the `Dockerfile` or `requirements.txt` changed, and when the Pi has a good internet connection: it can be several GB):
+
+```bash
+./update_docker.sh
+```
 
 **Only once per Pi**, before the first run, get the code and tell the Pi its role:
 
@@ -88,14 +94,16 @@ Set `governer` only on the Pi connected to the Pixhawk, and start it only when t
 ### 3. Download the image and start
 
 ```bash
+./update_docker.sh
 ./start_docker.sh
 ```
 
-You will see:
+`./update_docker.sh` downloads the image. The first download is about 4 GB, so it can take 10 minutes or more. Later updates download only what changed, often nothing.
+
+`./start_docker.sh` then shows:
 
 1. `Role of this Pi: front`
-2. `Checking for a newer image...`, then the download. The first download is about 4 GB, so it can take 10 minutes or more. Later updates download only what changed, often nothing.
-3. `Started. Showing logs`, then the robot's logs.
+2. `Started. Showing logs`, then the robot's logs.
 
 Press **Ctrl+C** to close the logs. This only closes the view, the robot keeps running.
 
@@ -110,7 +118,7 @@ You should see a container called `bluespark_<role>` (e.g. `bluespark_front`) wi
 > NOTE: possibly
 ### 5. Start automatically at boot
 
-This makes the Pi run `./start_docker.sh` every time it is switched on. With internet it updates itself first, so nobody has to remember to do it. Without internet it starts with the image it already has.
+This makes the Pi run `./start_docker.sh` every time it is switched on. It starts with the image the Pi already has and never downloads anything, so a Pi never changes its image without someone running `./update_docker.sh`.
 
 In the repo folder:
 
@@ -133,23 +141,24 @@ Run these in the repo folder on the Pi (`cd ~/bluespark`):
 
 | I want to… | Command |
 |---|---|
-| update to the newest image and start | `./start_docker.sh`, or reboot if the boot service is installed |
+| start | `./start_docker.sh`, or reboot if the boot service is installed |
+| download the newest image | `./update_docker.sh`, then restart: `docker compose -f docker-compose.prod.yml down && ./start_docker.sh` |
 | run new code after `git pull` | `docker compose -f docker-compose.prod.yml restart` |
 | see what is running | `docker ps` |
 | see the logs | `docker compose -f docker-compose.prod.yml logs -f` (Ctrl+C to exit) |
 | stop | `docker compose -f docker-compose.prod.yml down` |
 
-Your code is not inside the image. The container reads it straight from the repo folder, so a code change needs only `git pull` and a restart. A new image is needed only when the `Dockerfile` or `requirements.txt` changes. GitHub then builds it by itself after the merge, and `./start_docker.sh` downloads it.
+Your code is not inside the image. The container reads it straight from the repo folder, so a code change needs only `git pull` and a restart. A new image is needed only when the `Dockerfile` or `requirements.txt` changes. GitHub then builds it by itself after the merge, and `./update_docker.sh` downloads it.
 
 The bench stack (`docker-compose.bench.yml`) uses the same image. It drives the same Pixhawk and thrusters, so never run it together with the normal one: stop one before starting the other.
 
 ## Bench testing
 
-This is how the robot is used today: one Pi, connected to the Pixhawk, running the bench stack (flight control without the mission). `./start_docker.sh` does not start bench, and it does not update the image while bench runs, so update and start bench by hand, in the repo folder:
+This is how the robot is used today: one Pi, connected to the Pixhawk, running the bench stack (flight control without the mission). `./start_docker.sh` does not start bench, so start it by hand, in the repo folder:
 
 ```bash
 git pull
-docker compose -f docker-compose.bench.yml pull     # newest image; without internet skip it, the Pi keeps its image
+./update_docker.sh                                  # only when you want a newer image; skip without internet
 docker compose -f docker-compose.bench.yml up -d
 docker exec -it bluespark_bench bash                # then follow the steps in docker-compose.bench.yml
 ```
@@ -160,7 +169,7 @@ Do **not** install the [boot service](#5-start-automatically-at-boot) on a bench
 
 ## No internet
 
-This applies, for example, at the pool or at a competition. A Pi without internet keeps the image it already has. `./start_docker.sh` prints `Could not download the image: no internet.` and starts anyway. Nothing to do.
+This applies, for example, at the pool or at a competition. `./start_docker.sh` never needs internet: it starts with the image the Pi already has. Nothing to do. (`./update_docker.sh` prints `Could not download the image: no internet.` and changes nothing.)
 
 To give a Pi a new image (or its first one) without internet, download it on a laptop while the laptop has internet, then send it to the Pi over the network cable:
 
@@ -175,20 +184,20 @@ Then run `./start_docker.sh` on the Pi.
 
 ## Using a specific image
 
-By default a Pi uses the newest image (`latest`). To use another one, add a line to `.env` on the Pi and run `./start_docker.sh`:
+By default a Pi uses the newest image (`latest`). To use another one, add a line to `.env` on the Pi, run `./update_docker.sh`, then restart (`docker compose -f docker-compose.prod.yml down && ./start_docker.sh`):
 
 ```bash
 IMAGE_TAG=<full commit hash>   # going back to an older image
 IMAGE_TAG=pr-<number>          # testing the image of a pull request before it is merged
 ```
 
-The available images are listed under **Packages** on the organisation's GitHub page. Use a hash from there: an image is built only when the `Dockerfile`, `requirements.txt` or the workflow changes, so most commits do not have one. To go back to the newest image, delete the line and run `./start_docker.sh` again.
+The available images are listed under **Packages** on the organisation's GitHub page. Use a hash from there: an image is built only when the `Dockerfile`, `requirements.txt` or the workflow changes, so most commits do not have one. To go back to the newest image, delete the line, run `./update_docker.sh` and restart again.
 
 When testing a pull request, also check out its branch (`git switch <branch>`), so the scripts match the image.
 
 ## Freeing disk space
 
-After an update, `./start_docker.sh` deletes the previous image by itself.
+After an update, `./update_docker.sh` deletes the previous BlueSpark image by itself (once no container uses it any more; otherwise at the next update).
 
 Images that a Pi built itself before it switched to downloading (names starting with `bluespark-`) are not deleted automatically. Each takes over 10 GB. To see them and delete one:
 
@@ -205,12 +214,12 @@ Docker refuses to delete an image that a container still uses, so this cannot br
 |---|---|
 | `This Pi does not know its role` | Create `.env`, see [step 2](#2-tell-the-pi-its-role). *Deprecated* |
 | `The bench stack (bluespark_bench) is running` | Stop it: `docker compose -f docker-compose.bench.yml down`. |
-| `bluespark_governer is already running (maybe mid-mission): not updating it.` | On purpose: updating would replace the container and kill a running mission (this also happens after a power cut, when Docker restarts the governer by itself). When the thrusters are safe: `docker compose -f docker-compose.prod.yml down && ./start_docker.sh`. |
-| `Could not download the image: no internet.` | Normal without internet: the Pi starts with the image it has. If the Pi does have internet, check `ping github.com`. |
-| `Could not download the image: gave up after 15 min` | Slow or no internet. The Pi starts with the image it has. Try again with better Wi-Fi, or copy the image from a laptop, see [No internet](#no-internet). |
+| `bluespark_governer is already running (maybe mid-mission): leaving it alone.` | On purpose: restarting would kill a running mission (the governer also runs already after a power cut, because Docker restarts it by itself). When the thrusters are safe: `docker compose -f docker-compose.prod.yml down && ./start_docker.sh`. |
+| `Could not download the image: no internet.` | From `./update_docker.sh`. Nothing changed, the Pi keeps its image. If the Pi does have internet, check `ping github.com`. |
+| `Could not download the image: gave up after 15 min` | Slow or no internet. Nothing changed. Try again with better Wi-Fi, or copy the image from a laptop, see [No internet](#no-internet). |
 | `Could not download the image: there is no image …` | `IMAGE_TAG` in `.env` names a tag that does not exist. See [Using a specific image](#using-a-specific-image). |
 | `Could not download the image: access denied` | The package on GitHub is no longer public. Make it public again (Packages → bluespark → Package settings). |
-| `Could not start the container` | Usually the Pi has no image yet and no internet. Bring the image from a laptop, see [No internet](#no-internet). |
+| `Could not start the container` | Usually the Pi has no image yet. Run `./update_docker.sh`, or without internet bring the image from a laptop, see [No internet](#no-internet). |
 | `permission denied` with `docker.sock` | `sudo usermod -aG docker $USER`, then log out and back in. |
 | `exec format error` | The Pi has a 32-bit system, see [Before you start](#before-you-start). |
 | `docker ps` shows `Restarting` | The program crashes. Read the logs: `docker compose -f docker-compose.prod.yml logs`. |
@@ -223,7 +232,7 @@ Building the image on a Pi is slow, and it writes gigabytes to the SD card, whic
 1. A change to `Dockerfile` or `requirements.txt` is merged into `main`.
 2. GitHub Actions ([`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml)) builds the image on an ARM computer, the same processor type as the Pis.
 3. It publishes the image to the organisation's Packages as `ghcr.io/kn-spa-i-blsps/bluespark`, with two tags: `latest` (the newest) and the hash of the commit that built it.
-4. The Pis download it: `docker-compose.prod.yml` and `docker-compose.bench.yml` use this image instead of building one.
+4. The Pis download it when someone runs `./update_docker.sh`: `docker-compose.prod.yml` and `docker-compose.bench.yml` use this image instead of building one.
 
 Pull requests that change the `Dockerfile` also build the image and publish it as a test image, `pr-<number>`. A recipe that does not build on ARM shows up as a failed check before the merge. The test image can be tried on a Pi before the merge (see [Using a specific image](#using-a-specific-image)). A test image never replaces `latest`.
 
