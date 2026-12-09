@@ -28,12 +28,8 @@ setup(
             'autonomy_node = bluespark_autonomy.autonomy_node:main',
             # Test missions (one run each, ./bs mission <name>)
             'forwardTurnBack = bluespark_autonomy.missions.forwardTurnBack:main',
-            'circleFacingCenter = bluespark_autonomy.missions.circleFacingCenter:main',
-            'circleForward = bluespark_autonomy.missions.circleForward:main',
             # Depth hold until Ctrl+C
             'depthHoldTest = bluespark_autonomy.missions.depthHoldTest:main',
-            # First water test: slow moves with pauses (./bs detach waterTest)
-            'waterTest = bluespark_autonomy.missions.waterTest:main',
         ],
     },
 )
