@@ -24,11 +24,13 @@ commands: [docs/bs.md](docs/bs.md). Read it once.
 
 ## Before the first session (once per Pi)
 
-1. The repo is on the Pi, on the right branch:
+1. The repo is on the Pi, up to date, and the Docker image is downloaded
+   (the image is prebuilt on GitHub, see [RASPBERRY_PI.md](RASPBERRY_PI.md)):
    ```bash
    cd ~/bluespark            # or wherever the repo is
-   git checkout 18-fix-bringups
+   git checkout main
    git pull
+   ./update_docker.sh        # newest image; again whenever the Dockerfile changed
    ```
 2. Docker works without `sudo` (`docker ps` prints a table, not "permission denied").
 3. The Pixhawk is connected by USB (`ls /dev/ttyACM*` shows `/dev/ttyACM0`).

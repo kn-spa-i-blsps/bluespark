@@ -12,6 +12,7 @@
 #
 # WORKFLOW:
 #   docker compose -f docker-compose.prod.yml down       # stop prod first!
+#   ./update_docker.sh                                   # newest image (optional; skip without internet)
 #   docker compose -f docker-compose.bench.yml up -d     # stack comes up in background
 #   docker compose -f docker-compose.bench.yml logs -f   # (optional) watch it start
 #   docker exec -it bluespark_bench bash                 # jump in
@@ -33,7 +34,10 @@
 
 services:
   bluespark_bench:
-    build: .
+    # The same prebuilt image as prod (see docker-compose.prod.yml); nothing is
+    # built on the Pi. ./update_docker.sh downloads it, for prod and bench
+    # alike (RASPBERRY_PI.md, "Bench testing").
+    image: ghcr.io/kn-spa-i-blsps/bluespark:${IMAGE_TAG:-latest}
     container_name: bluespark_bench
 
     # Host network + privileged: cross-Pi ROS 2 discovery + hardware (serial/I2C).
