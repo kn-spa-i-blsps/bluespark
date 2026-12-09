@@ -186,6 +186,21 @@ class ApproachGate(BaseRCBehaviour):
 """
     This action tries to go near targeted depth
     Uses: Axis Controller
+
+    NOTE / TO RESEARCH (not verified, see the issue about depth hold):
+      * The missions run this in ALT_HOLD. In ALT_HOLD the Pixhawk holds depth
+        itself and the heave channel is NOT thrust: centred (1500, within
+        THR_DZ) = hold the current depth, off centre = climb / descend at a
+        rate (up to PILOT_SPEED_UP / PILOT_SPEED_DN). So this PID outputs a
+        climb-rate command on top of the Pixhawk's own depth loop (a cascade):
+        our gains and the Pixhawk's (PSC_*Z*) have to be tuned together.
+      * ArduSub can take a depth target directly in ALT_HOLD:
+        SET_POSITION_TARGET_GLOBAL_INT with alt = depth (negative, metres),
+        in mavros /mavros/setpoint_raw/global. Then the Pixhawk alone holds
+        that depth and this PID may not be needed. Check it in the simulation.
+      * current_depth comes from BlackboardManager with a FIXED surface pressure
+        (101325 Pa, no calibration at start): a different real air pressure
+        gives a depth offset of tens of centimetres.
 """
 
 

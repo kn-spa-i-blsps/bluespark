@@ -1,3 +1,11 @@
+# =============================================================================
+# FIXME: NOT VERIFIED YET. This mission has not been checked or tested on the
+# real vehicle (only on the bench / in the simulation). It may not work as
+# described below: directions (which side of 1500 moves which way), durations
+# and the ALT_HOLD start all still need testing at the pool.
+# It is kept mainly as the EXAMPLE of how a mission plugs into ./bs
+# (run_mission + missions/common.py + an entry in setup.py, see docs/bs.md).
+# =============================================================================
 """
 forwardTurnBack — swim forward, turn 180°, swim back.
 
