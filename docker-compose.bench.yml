@@ -59,7 +59,12 @@ services:
 
     environment:
       - ROS_DOMAIN_ID=42 # MUST match every other Pi
+      # Keep 0: on Jazzy "1" does NOT pin ROS to 127.0.0.1 (the profile below does).
       - ROS_LOCALHOST_ONLY=0
+      # All ROS traffic on 127.0.0.1 + shared memory, so commands started underwater
+      # (Wi-Fi gone) still reach the stack. Applies to every `docker exec` too.
+      # See the comment in the file.
+      - FASTRTPS_DEFAULT_PROFILES_FILE=/workspace/config/fastdds_localhost.xml
       # Session log folder, set by ./bs start. Empty when started by hand -> no timeline.log
       # (log_dir is then left out: ros2 launch rejects an empty `log_dir:=`).
       - BS_SESSION_DIR=${BS_SESSION_DIR:-}
