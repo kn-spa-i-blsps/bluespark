@@ -9,28 +9,32 @@
 """
 forwardTurnBack — swim forward, turn 180°, swim back.
 
-ALT_HOLD (Pixhawk) -> arm -> surge forward_sec -> stop -> yaw turn_sec (~180°)
--> stop -> surge forward_sec (back) -> stop -> disarm.
+[start delay, disarmed] -> ALT_HOLD (Pixhawk) -> arm -> dive -> surge forward_sec
+-> stop -> yaw turn_sec (~180°) -> stop -> surge forward_sec (back) -> stop
+-> surface -> disarm.
 
 Parameters (defaults):  ./bs mission forwardTurnBack --ros-args -p turn_sec:=3.5
     surge_pwm    1600   forward speed
-    forward_sec  5.0    time forward (each way)
+    forward_sec  1.5    time forward (each way, short on purpose)
     yaw_pwm      1600   turning speed
-    turn_sec     4.0    time turning: tune until it is 180°
+    turn_sec     4.8    time turning: tune until it is 180° (4.0 s gave ~150°)
     pause_sec    2.0    stop between the moves
+    start_delay_sec, dive_sec, surface_sec: as in missions/common.py
 """
 
 from py_trees.composites import Sequence
 
 from bluespark_autonomy.behaviours.hardcoded_actions import MoveRC
 from bluespark_autonomy.mission_runtime import run_mission
-from bluespark_autonomy.missions.common import finish, params, pause, start_in_althold
+from bluespark_autonomy.missions.common import (
+    START_DEFAULTS, params, pause, start, surface_and_finish)
 
 DEFAULTS = {
+    **START_DEFAULTS,
     "surge_pwm": 1600,
-    "forward_sec": 5.0,
+    "forward_sec": 1.5,
     "yaw_pwm": 1600,
-    "turn_sec": 4.0,
+    "turn_sec": 4.8,
     "pause_sec": 2.0,
 }
 
@@ -38,13 +42,14 @@ DEFAULTS = {
 def create_tree(node):
     p = params(node, DEFAULTS)
     mission = Sequence(name="Forward, Turn 180, Back", memory=True)
-    start_in_althold(mission)
+    start(mission, p)
     mission.add_child(MoveRC("Swim Forward", duration_sec=p["forward_sec"], surge=p["surge_pwm"]))
     mission.add_child(pause("Stop 1", p["pause_sec"]))
     mission.add_child(MoveRC("Turn 180", duration_sec=p["turn_sec"], yaw=p["yaw_pwm"]))
     mission.add_child(pause("Stop 2", p["pause_sec"]))
     mission.add_child(MoveRC("Swim Back", duration_sec=p["forward_sec"], surge=p["surge_pwm"]))
-    finish(mission)
+    mission.add_child(pause("Stop 3", p["pause_sec"]))
+    surface_and_finish(mission, p)
     return mission
 
 
