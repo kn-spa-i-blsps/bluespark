@@ -159,8 +159,12 @@ cmd_start() {
     say "Starting the stack ($(mode_name "$mode")). Session logs: $s/"
     # FCU_URL is always set (empty = Pixhawk default of governer.launch.py), so a
     # FCU_URL exported in your shell cannot silently change what ./bs start does.
-    FCU_URL="$fcu" BS_SESSION_DIR="/workspace/$s" "${COMPOSE[@]}" up -d >/dev/null || {
+    # --pull never: start with the image this Pi already has, never download
+    # (same as start_docker.sh). A newer image comes only from ./update_docker.sh.
+    FCU_URL="$fcu" BS_SESSION_DIR="/workspace/$s" "${COMPOSE[@]}" up -d --pull never >/dev/null || {
         fail "docker compose up failed (see the error above)"
+        echo "No image on this Pi yet? Run ./update_docker.sh, or without internet"
+        echo "copy it from a laptop (RASPBERRY_PI.md: \"No internet\")."
         return 1
     }
     follow_start "$mode"
