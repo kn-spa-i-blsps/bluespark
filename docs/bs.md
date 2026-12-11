@@ -76,7 +76,7 @@ Starts the stack against the real Pixhawk (USB).
    (start time, host, mode, git commit/branch, list of uncommitted files) and stores the
    path in `logs/.current`.
 3. `docker compose -f docker-compose.bench.yml up -d` with `FCU_URL=""` (the launch's
-   default, the Pixhawk on USB) and `BS_SESSION_DIR` = the session folder.
+   default, the Pixhawk on the Pi pins, `/dev/ttyAMA0`) and `BS_SESSION_DIR` = the session folder.
 4. Inside the container: `colcon build`, then
    `ros2 launch bluespark_bringup governer.launch.py run_autonomy:=false log_dir:=<session>`.
    Because `log_dir` is set, `timeline_recorder` starts first and writes `timeline.log`.
@@ -89,7 +89,7 @@ Starts the stack against the real Pixhawk (USB).
 
 If it fails: the last `[FAIL]` line names the step. `docker logs bluespark_bench` has
 everything. "Flight controller connected" failing = no MAVLink (cable, power,
-`ls /dev/ttyACM*`).
+the wires to the Pi pins, `ls /dev/ttyAMA0`).
 
 Already running? It says so, and refuses if the running session is a different mode
 (sim vs Pixhawk).

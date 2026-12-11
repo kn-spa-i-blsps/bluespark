@@ -227,7 +227,7 @@ follow_start() {
             say "No MAVLink from ArduSub SITL. In $SIM_CONTAINER: is run_ardusub.sh"
             say "at the MANUAL> prompt? Restarted ArduSub? Then: ./bs stop && ./bs sim"
         else
-            say "No Pixhawk. Check the USB cable and power, then: ls /dev/ttyACM*"
+            say "No Pixhawk. Check its power and the wires to the Pi pins (/dev/ttyAMA0)"
             say "Then: ./bs stop && ./bs start"
         fi
     fi

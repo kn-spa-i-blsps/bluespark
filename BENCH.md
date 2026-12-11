@@ -33,7 +33,8 @@ commands: [docs/bs.md](docs/bs.md). Read it once.
    ./update_docker.sh        # newest image; again whenever the Dockerfile changed
    ```
 2. Docker works without `sudo` (`docker ps` prints a table, not "permission denied").
-3. The Pixhawk is connected by USB (`ls /dev/ttyACM*` shows `/dev/ttyACM0`).
+3. The Pixhawk is wired to the Pi's GPIO pins (`/dev/ttyAMA0`, 57600 baud; the
+   Pi needs `dtparam=uart0=on` in `/boot/firmware/config.txt`).
 4. Nothing else is using the Pixhawk: if the production stack runs on this Pi,
    stop it first: `docker compose -f docker-compose.prod.yml down`.
 
@@ -346,7 +347,7 @@ The `bag/` folder opens in PlotJuggler or Foxglove (`.mcap` file), or replays wi
 
 | You see | Do this |
 | :-- | :-- |
-| `No Pixhawk. Check the USB cable and power` | Check the cable and that the Pixhawk is powered. `ls /dev/ttyACM*` must show `/dev/ttyACM0`. Then `./bs stop && ./bs start`. |
+| `No Pixhawk. Check its power and the wires to the Pi pins` | Check that the Pixhawk is powered and its TELEM wires reach the Pi pins (TX↔RX crossed). `ls /dev/ttyAMA0` must exist. Then `./bs stop && ./bs start`. |
 | `No MAVLink from ArduSub SITL` (`./bs sim`) | In `bs_sim`, `run_ardusub.sh` must be at the `MANUAL>` prompt. Then `./bs stop && ./bs sim`. |
 | `UDP port 14550 is already in use` (`./bs sim`) | Another mavros listens there, e.g. a `ros2 launch ... governer.launch.py` in the dev container. Stop it. |
 | `The code does not build` | Someone pushed broken code, or you have local changes: `git status`, `git pull`. Full log: `docker logs bluespark_bench`. |

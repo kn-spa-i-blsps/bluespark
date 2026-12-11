@@ -83,7 +83,10 @@ def generate_launch_description():
     # --- Launch arguments ---
     fcu_url_arg = DeclareLaunchArgument(
         "fcu_url",
-        default_value="serial:///dev/ttyACM0:115200",
+        # Pixhawk TELEM port wired to the Pi 5 GPIO UART (pins 8/10 = /dev/ttyAMA0,
+        # dtparam=uart0=on in /boot/firmware/config.txt), 57600 baud.
+        # Pixhawk on USB instead: fcu_url:=serial:///dev/ttyACM0:115200
+        default_value="serial:///dev/ttyAMA0:57600",
         description="MAVLink connection to the flight controller (Pixhawk).",
     )
     autonomy_exe_arg = DeclareLaunchArgument(
